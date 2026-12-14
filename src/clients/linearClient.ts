@@ -110,6 +110,11 @@ export async function returnIssueInfo(request: Request) {
     url: body.data.url,
     teamId: body.data.teamId,
     previousTeamId: body.updatedFrom?.teamId,
+    // Issue webhooks carry `labels: [{ id, name, color, ... }]`. Keep undefined
+    // when absent so a payload without labels never wipes Todoist labels.
+    labelNames: Array.isArray(body.data.labels)
+      ? body.data.labels.map((label: { name: string }) => label.name)
+      : undefined,
     state: {
       name: body.data.state.name,
       type: body.data.state.type,
@@ -129,6 +134,7 @@ export interface IssueInfo {
   url: string;
   teamId?: string;
   previousTeamId?: string;
+  labelNames?: string[];
   state: IssueInfoState;
 }
 

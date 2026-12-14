@@ -7,9 +7,15 @@ import {
   addTask,
   completeTask,
   deleteTask,
+  getTask,
   moveTask,
   updateTask,
 } from "./clients/todoistClient";
+import {
+  linearToTodoistLabels,
+  mergeTodoistLabels,
+  sameLabels,
+} from "./labels";
 import { Task, Team } from "./types/database";
 
 const activeStates = ["unstarted", "started"];
@@ -49,6 +55,22 @@ async function resolveTeam(
 }
 
 /**
+ * The task's new full label list when the synced labels changed, else
+ * undefined (leave labels alone). Other Todoist labels are preserved.
+ */
+async function syncedLabelsForUpdate(
+  task: Task,
+  info: IssueInfo
+): Promise<string[] | undefined> {
+  const fromLinear = linearToTodoistLabels(info.labelNames);
+  if (!fromLinear) return undefined;
+
+  const current = (await getTask(task.todoist_task_id)).labels || [];
+  const merged = mergeTodoistLabels(current, fromLinear);
+  return sameLabels(current, merged) ? undefined : merged;
+}
+
+/**
  * Helper function to create a new Todoist task and database entry for a Linear issue
  */
 async function createTaskInTodoistAndDb(
@@ -60,6 +82,7 @@ async function createTaskInTodoistAndDb(
     due_date: info.dueDate,
     priority: info.priority,
     description: `[Linear](${info.url})`,
+    labels: linearToTodoistLabels(info.labelNames),
   });
   const { data, error } = await db
     .from("task")
@@ -217,6 +240,7 @@ export async function processLinearTask(issue: Request, db: any) {
               due_date: info.dueDate,
               priority: info.priority,
               description: `[Linear](${info.url})`,
+              labels: linearToTodoistLabels(info.labelNames),
             });
             const { data, error } = await db
               .from("task")
@@ -247,11 +271,13 @@ export async function processLinearTask(issue: Request, db: any) {
             if (info.previousTeamId && team?.todoist_project_id) {
               await moveTask(task.todoist_task_id, team.todoist_project_id);
             }
+            const labels = await syncedLabelsForUpdate(task, info);
             const updated = await updateTask(task.todoist_task_id, {
               content: info.title,
               due_date: info.dueDate || null,
               priority: info.priority,
               description: `[Linear](${info.url})`,
+              ...(labels && { labels }),
             }).catch((err) => {
               console.log(`Unable to update task in Todoist: ${err}`);
               throw new Error(`Unable to update task in Todoist: ${err}`);
