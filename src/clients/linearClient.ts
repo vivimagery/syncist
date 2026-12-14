@@ -105,6 +105,7 @@ export async function returnIssueInfo(request: Request) {
     title: body.data.title,
     priorityLabel: body.data.priorityLabel,
     priority: body.data.priority,
+    estimate: body.data.estimate,
     assigneeId: body.data.assigneeId,
     dueDate: body.data.dueDate,
     url: body.data.url,
@@ -129,6 +130,7 @@ export interface IssueInfo {
   title: string;
   priorityLabel?: string;
   priority?: number;
+  estimate?: number | null;
   assigneeId?: string;
   dueDate: DateYMDString | null;
   url: string;

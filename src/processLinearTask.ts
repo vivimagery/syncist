@@ -16,6 +16,7 @@ import {
   mergeTodoistLabels,
   sameLabels,
 } from "./labels";
+import { todoistDescription } from "./estimate";
 import { Task, Team } from "./types/database";
 
 const activeStates = ["unstarted", "started"];
@@ -81,7 +82,7 @@ async function createTaskInTodoistAndDb(
     content: info.title,
     due_date: info.dueDate,
     priority: info.priority,
-    description: `[Linear](${info.url})`,
+    description: todoistDescription(info.url, info.estimate),
     labels: linearToTodoistLabels(info.labelNames),
   });
   const { data, error } = await db
@@ -239,7 +240,7 @@ export async function processLinearTask(issue: Request, db: any) {
               content: info.title,
               due_date: info.dueDate,
               priority: info.priority,
-              description: `[Linear](${info.url})`,
+              description: todoistDescription(info.url, info.estimate),
               labels: linearToTodoistLabels(info.labelNames),
             });
             const { data, error } = await db
@@ -276,7 +277,7 @@ export async function processLinearTask(issue: Request, db: any) {
               content: info.title,
               due_date: info.dueDate || null,
               priority: info.priority,
-              description: `[Linear](${info.url})`,
+              description: todoistDescription(info.url, info.estimate),
               ...(labels && { labels }),
             }).catch((err) => {
               console.log(`Unable to update task in Todoist: ${err}`);
