@@ -36,18 +36,22 @@ export async function addTask({
   due_date,
   priority,
   description,
+  labels,
 }: {
   content: string;
   due_date?: Due["date"];
   priority?: TaskInfo["priority"];
   description?: string;
+  labels?: string[];
 }) {
   const task = {
     content,
+    // @ts-ignore - Worker global
     project_id: TODOIST_PROJECT,
     due_date: due_date || null,
     priority: mapPriority(priority),
     ...(description && { description }),
+    ...(labels && labels.length > 0 && { labels }),
   };
 
   const response = await fetch(`${urlBase}/tasks`, {
@@ -74,6 +78,21 @@ export interface UpdateTaskOptions {
   due_date?: Due["date"];
   priority?: TaskInfo["priority"];
   description?: string;
+  /** Replaces the task's whole label list (Todoist semantics). */
+  labels?: string[];
+}
+
+/** Fetch a single task (used to read its current labels). */
+export async function getTask(
+  taskId: Task["todoist_task_id"]
+): Promise<{ id: string; labels: string[] }> {
+  const response = await fetch(`${urlBase}/tasks/${taskId}`, {
+    headers,
+    method: "GET",
+  });
+
+  await assertOk(response, "Todoist getTask");
+  return response.json();
 }
 
 export async function updateTask(
